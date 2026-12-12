@@ -77,8 +77,13 @@ class ConfigController
         $grid = new Grid(new ConfigModel());
 
         $grid->id('ID')->sortable();
+        $this->addCopyUsageScript();
+
         $grid->name()->display(function ($name) {
-            return "<a tabindex=\"0\" class=\"badge bg-primary prevent-tr text-decoration-none\" role=\"button\" data-bs-toggle=\"popover\"  title=\"Usage\" data-bs-html=\"true\" data-bs-content=\"<code>config('$name');</code>\">$name</a>";
+            $usage = e("config('{$name}');");
+            $label = e($name);
+
+            return "<a href=\"javascript:void(0);\" class=\"badge bg-primary prevent-tr text-decoration-none config-copy-usage\" role=\"button\" data-usage=\"{$usage}\" title=\"Click to copy: {$usage}\"><i class=\"icon-copy\"></i>&nbsp;{$label}</a>";
         });
         $grid->value();
         $grid->description();
@@ -93,6 +98,52 @@ class ConfigController
         });
 
         return $grid;
+    }
+
+    /**
+     * Copy `config('name');` to the clipboard when a name badge is clicked.
+     *
+     * Works under every super-admin template: it needs neither Bootstrap's
+     * popover nor the Tailwind compatibility layer.
+     */
+    protected function addCopyUsageScript()
+    {
+        $script = <<<'SCRIPT'
+document.querySelectorAll('.config-copy-usage:not([data-copy-bound])').forEach(function (el) {
+    el.setAttribute('data-copy-bound', '1');
+    el.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+
+        var text = el.getAttribute('data-usage');
+        var notify = function () {
+            if (window.admin && admin.toastr) {
+                admin.toastr.success('Copied: ' + text);
+            }
+        };
+        var fallback = function () {
+            var input = document.createElement('textarea');
+            input.value = text;
+            input.setAttribute('readonly', '');
+            input.style.position = 'fixed';
+            input.style.opacity = '0';
+            document.body.appendChild(input);
+            input.select();
+            document.execCommand('copy');
+            input.remove();
+            notify();
+        };
+
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(notify, fallback);
+        } else {
+            fallback();
+        }
+    });
+});
+SCRIPT;
+
+        Admin::script($script);
     }
 
     public function form()

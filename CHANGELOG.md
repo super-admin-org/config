@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Clicking a config name in the grid copies `config('name');` to the clipboard and shows a toast. Before, it opened a Bootstrap popover; under the tailwind-light template the popover showed the raw `<code>` tags and nothing could be copied.
+- Config names are HTML-escaped in the grid.
+
 ## v1.0.5 - 2026-11-20
 
 ### Changed
